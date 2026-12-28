@@ -15,7 +15,7 @@ If the user gives times, use them. Skip the scan, write those stretches straight
 ## 2. Scan cheaply
 
 ```
-python SKILL_DIR/scripts/blueprint.py probe <videos> --out <out> --mode single --part "only the rail shooter stages"
+python SKILL_DIR/scripts/blueprint.py probe <videos> [--out <out>] --mode single --part "only the rail shooter stages"
 python SKILL_DIR/scripts/blueprint.py overview --out <out> --scan
 ```
 

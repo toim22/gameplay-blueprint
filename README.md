@@ -49,6 +49,15 @@ Tell your AI something like:
 
 The answer comes in the language you write in.
 
+## Where the result is saved
+
+1. If you name a folder in your request, the analysis goes there.
+2. If you do not, the AI asks where to save it and uses the folder you answer.
+3. If you do not choose one, it goes to `gameplay-blueprint\<video name>\` in your Documents folder. With several videos, the
+   name comes from their folder or from the first video.
+
+A second video with the same name gets its own folder (`<video name>-2`), so analyses never mix.
+
 ## Privacy and disk space
 
 - Video and audio are processed on your computer, and the script never uses the network. The frames are read by the AI model

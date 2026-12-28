@@ -35,7 +35,19 @@ Work out the following from the request and the files. Ask only about what remai
 | **Order** (series) | Order given by the user, else stage labels on screen, else file names |
 | **Own project** | None. A path to a repository, design docs or an Obsidian vault turns on step 6. Without one, do not go looking for a project |
 | **Report language** | The language the user writes in. Column names, statuses and evidence tags stay in English |
-| **Output folder** | `gameplay-blueprint-<game>` in the working folder, never inside the source video folder or the user's project unless they ask |
+| **Output folder** | The folder the user named. If they named none, ask; see below |
+
+### Output folder
+
+The user must always know where the result is, so settle this before creating any file:
+
+1. **They named a folder:** use exactly that one, and do not ask.
+2. **They did not:** ask where to save, together with any other question, and wait for the answer. Mention the default, so that they can simply accept it. If they name a folder, use exactly that one.
+3. **They were asked and named none** (they skipped it, answered only the other questions, or said any place is fine), or nobody is there to answer: run `probe` without `--out`. It creates `gameplay-blueprint/<video name>` in the Documents folder of the logged-in user, for example `C:\Users\<user>\Documents\gameplay-blueprint\<video name>\`. Do not ask twice.
+
+Never choose another place yourself, such as the working folder, a temporary folder, the folder of the video or the user's project. Everything you generate goes inside the output folder, including notes and helper files. Later requests about the same analysis stay in the same folder without asking again.
+
+`probe` prints `analysis folder: <path>`. Use that full path as `<out>` in every later command, and give it to the user when you deliver.
 
 ### Scope
 
@@ -71,7 +83,7 @@ Mode is about how the videos relate, whatever the scope.
 `SKILL_DIR` is the folder holding this file. Use whichever Python command works here (`python`, `python3` or `py -3`), and quote paths.
 
 ```
-python SKILL_DIR/scripts/blueprint.py probe <videos or folder> --out <out> --mode single [--focus "the request"] [--part "the only part wanted"]
+python SKILL_DIR/scripts/blueprint.py probe <videos or folder> [--out <out>] --mode single [--focus "the request"] [--part "the only part wanted"]
 python SKILL_DIR/scripts/blueprint.py overview --out <out>
 python SKILL_DIR/scripts/blueprint.py audio --out <out> --video <id>
 ```
@@ -154,6 +166,6 @@ python SKILL_DIR/scripts/blueprint.py check --out <out>
 
 A finished analysis can take tens of megabytes per video. `tidy --out <out>` reports how much generated media nothing cites; offer it to the user, and run it with `--apply` only if they agree. It never touches the source videos.
 
-Finish with a short message. For a focused request it contains the answer itself. For a blueprint: where the main document is, the most useful findings, what the footage could not show, and which videos were skipped.
+Finish with a short message that gives the full path of the output folder. For a focused request it contains the answer itself. For a blueprint: where the main document is, the most useful findings, what the footage could not show, and which videos were skipped.
 
 If there are more videos than you can examine properly in one go, finish them in order and say where you stopped. The ledgers let another session continue. Never fill in an unwatched video from the pattern of the others.

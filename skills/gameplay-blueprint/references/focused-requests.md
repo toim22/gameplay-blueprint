@@ -20,7 +20,7 @@ Defaults when the request leaves a part open:
 - **Coverage:** every video given. "All the enemies in the game" can only be answered for the footage: give what the videos show, and say plainly that the game may have more. Do not complete the list from memory of the game or from knowledge of the genre. If the user wants outside sources, that is a separate step, with its results kept apart.
 - **Detail:** one line of identification, how it behaves or what it does, first appearance, and a frame. Offer full sheets rather than writing them unasked. "Describe", "in detail" or "so I can model it" asks for the sheet in `describing-models.md`.
 
-Ask only when two readings would give clearly different lists and nothing in the request points to one. Otherwise choose, say so, and put the difference where the user can see it.
+About the subject, ask only when two readings would give clearly different lists and nothing in the request points to one. Otherwise choose, say so, and put the difference where the user can see it.
 
 A request can combine subjects ("weapons and who uses them") or filter ("only ranged enemies", "bosses after the second area"). Collect the whole type first, then filter, so that borderline items are judged on purpose.
 

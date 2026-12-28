@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import array
 import csv
+import ctypes
 import difflib
 import hashlib
 import json
@@ -109,17 +110,40 @@ def probe_one(path: Path) -> dict:
     return info
 
 
+def documents_folder() -> Path:
+    """The user's Documents folder. Windows is asked, because it may be moved or synced elsewhere."""
+    if sys.platform == "win32":
+        buffer = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buffer) == 0 and buffer.value:
+            return Path(buffer.value)
+    return Path.home() / "Documents"
+
+
+def covers(manifest: dict, files: list[Path]) -> bool:
+    """Whether every one of these videos is already part of that analysis."""
+    known = {Path(v["path"]) for v in manifest["videos"]}
+    return all(f.resolve() in known for f in files)
+
+
+def default_out(inputs: list[Path], files: list[Path]) -> Path:
+    """Documents/gameplay-blueprint/<video name>, never mixing two analyses in one folder."""
+    first = inputs[0].resolve()
+    name = (first.name if first.is_dir() else first.stem).strip(" .") or "video"
+    if len(inputs) > 1:
+        name += f" and {len(inputs) - 1} more"
+    base = documents_folder() / "gameplay-blueprint"
+    out, n = base / name, 2
+    while out.exists():
+        if (out / "manifest.json").exists():
+            if covers(load_manifest(out), files):
+                break
+        elif out.is_dir() and not any(out.iterdir()):
+            break
+        out, n = base / f"{name}-{n}", n + 1
+    return out
+
+
 def cmd_probe(a: argparse.Namespace) -> None:
-    existing = Path(a.out) / "manifest.json"
-    if existing.exists() and not a.force and (a.focus or a.part):
-        manifest = load_manifest(Path(a.out))
-        manifest |= {k: v for k, v in (("focus", a.focus), ("part", a.part)) if v}
-        existing.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-        if a.part and not (Path(a.out) / "segments.csv").exists():
-            with (Path(a.out) / "segments.csv").open("w", newline="", encoding="utf-8") as fh:
-                csv.writer(fh).writerow(SEG_COLS)
-        print(f"updated focus/part in {existing}; videos and mode were left as they are")
-        return
     files: list[Path] = []
     for item in map(Path, a.inputs):
         if item.is_dir():
@@ -130,6 +154,20 @@ def cmd_probe(a: argparse.Namespace) -> None:
             die(f"{item} does not exist")
     if not files:
         die("no video files found")
+    out = Path(a.out).expanduser().resolve() if a.out else default_out([Path(x) for x in a.inputs], files)
+    existing = out / "manifest.json"
+    if existing.exists() and not a.force and (a.focus or a.part):
+        manifest = load_manifest(out)
+        if not covers(manifest, files):
+            die(f"{out} already holds an analysis of other videos; choose another folder")
+        manifest |= {k: v for k, v in (("focus", a.focus), ("part", a.part)) if v}
+        existing.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        if a.part and not (out / "segments.csv").exists():
+            with (out / "segments.csv").open("w", newline="", encoding="utf-8") as fh:
+                csv.writer(fh).writerow(SEG_COLS)
+        print(f"updated focus/part in {existing}; videos and mode were left as they are")
+        print(f"analysis folder: {out}")
+        return
     with ThreadPoolExecutor(4) as pool:
         videos = list(pool.map(probe_one, files))
     seen: dict[str, str] = {}
@@ -145,11 +183,10 @@ def cmd_probe(a: argparse.Namespace) -> None:
             v |= {"usable": False, "reason": f"byte-identical to {seen[v['sha256']]}"}
         elif v["usable"]:
             seen[v["sha256"]] = vid
-    out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     target = out / "manifest.json"
     if target.exists() and not a.force:
-        die(f"{target} already exists; pass --force to rebuild it (track/label/order are reset)")
+        die(f"{target} already exists; add --focus or --part to continue that analysis, or --force to rebuild the manifest (track/label/order are reset)")
     target.write_text(json.dumps({"mode": a.mode, "focus": a.focus, "part": a.part, "videos": videos}, indent=2, ensure_ascii=False),
                       encoding="utf-8")
     ledgers = [("elements.csv", ELEMENT_COLS), ("observations.csv", OBS_COLS)]
@@ -164,7 +201,7 @@ def cmd_probe(a: argparse.Namespace) -> None:
         detail = v["reason"] or f"{v['duration']:.1f}s {v['width']}x{v['height']} {v['fps']}fps" + (
             " audio" if v["has_audio"] else " no-audio")
         print(f"{state} {v['id']}: {detail}")
-    print(f"wrote {target}")
+    print(f"analysis folder: {out}")
 
 
 # ---------------------------------------------------------------- segments
@@ -761,7 +798,8 @@ def main() -> None:
 
     def add(name: str, fn, text: str) -> argparse.ArgumentParser:
         s = sub.add_parser(name, help=text, description=text)
-        s.add_argument("--out", required=True, help="analysis folder")
+        s.add_argument("--out", required=name != "probe", help="analysis folder" + (
+            "; default: gameplay-blueprint/<video name> in your Documents folder" if name == "probe" else ""))
         s.set_defaults(fn=fn)
         return s
 
